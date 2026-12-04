@@ -3,3 +3,8 @@ node_modules/
 .next/
 .env
 *.db*
+
+*.zip
+.env
+.env.*
+!.env.example

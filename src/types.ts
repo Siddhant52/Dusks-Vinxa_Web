@@ -4,7 +4,7 @@ export type Notes = { title: string; summary: string; decisions: string[]; actio
 
 export type SttEvents = { onSeg: (s: Seg) => void; onError: (msg: string) => void };
 export interface SttStream {
-  send(pcm: Buffer): void;
+  send(pcm: Buffer, seq: number): void;
   finish(): Promise<void>;
 }
 export interface SttProvider {

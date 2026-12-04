@@ -1,5 +1,5 @@
-// Runs inside AudioWorkletGlobalScope. 16 kHz mono PCM16 LE, 3200 samples (200 ms) per frame,
-// frame = [1 byte channel] + 6400 bytes audio.
+// Runs inside AudioWorkletGlobalScope. 16 kHz mono PCM16 LE, 3200 samples (200 ms) per frame.
+// Frame = [channel:1][sequence:uint32 LE][PCM16:6400].
 export const workletSource = `
 class Framer extends AudioWorkletProcessor {
   constructor(options) {

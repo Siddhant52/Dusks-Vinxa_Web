@@ -2,20 +2,26 @@ import "dotenv/config";
 import http from "node:http";
 import express from "express";
 import { WebSocketServer, WebSocket } from "ws";
-import { DeepgramStt } from "./stt";
+import { ElevenLabsStt } from "./stt";
 import { addHighlight, addSegment, getNotesBySlug, upsertMeeting } from "./db";
 import { finalize } from "./notes";
 import type { Seg, SttStream } from "./types";
 
-const stt = new DeepgramStt();
+const stt = new ElevenLabsStt();
 const ID_RE = /^[\w-]{1,64}$/;
 const LANG_RE = /^[a-z]{2}(-[A-Z]{2})?$/;
+const FRAME_BYTES = 6_400;
+const FRAME_HEADER_BYTES = 5;
+const FRAME_MS = 200;
+const MAX_SILENCE_FILL = 150;
+const SILENCE_FRAME = Buffer.alloc(FRAME_BYTES);
 
 type Session = {
   id: string;
   lang: string;
   startedAt: number;
   streams: Map<number, SttStream>;
+  nextSeq: Map<number, number>;
   client: WebSocket | null;
   stopping?: Promise<void>;
   timer?: NodeJS.Timeout;
@@ -50,7 +56,14 @@ function stop(s: Session): Promise<void> {
 function getSession(id: string): Session {
   let s = sessions.get(id);
   if (!s) {
-    s = { id, lang: "en", startedAt: Date.now(), streams: new Map(), client: null };
+    s = {
+      id,
+      lang: "en",
+      startedAt: Date.now(),
+      streams: new Map(),
+      nextSeq: new Map(),
+      client: null,
+    };
     sessions.set(id, s);
     upsertMeeting(id, s.lang);
   }
@@ -96,18 +109,41 @@ wss.on("connection", (ws, req) => {
     if (s.stopping) return;
     if (isBinary) {
       const buf = Buffer.isBuffer(data) ? data : Buffer.concat(data as Buffer[]);
-      if (buf.length < 2) return;
+      if (buf.length !== FRAME_HEADER_BYTES + FRAME_BYTES) {
+        send(s, { type: "error", msg: "invalid audio frame size" });
+        return;
+      }
       const ch = buf[0];
-      if (ch !== 0 && ch !== 1) return;
+      if (ch !== 0 && ch !== 1) {
+        send(s, { type: "error", msg: "invalid audio channel" });
+        return;
+      }
+      const seq = buf.readUInt32LE(1);
       let st = s.streams.get(ch);
       if (!st) {
         st = stt.open(
-          { channel: ch, lang: s.lang, offsetMs: Date.now() - s.startedAt, diarize: ch === 1 },
+          {
+            channel: ch,
+            lang: s.lang,
+            offsetMs: Date.now() - s.startedAt - seq * FRAME_MS,
+            diarize: ch === 1,
+          },
           { onSeg: (seg) => onSeg(s, seg), onError: (msg) => send(s, { type: "error", msg }) }
         );
         s.streams.set(ch, st);
       }
-      st.send(buf.subarray(1));
+      const expected = s.nextSeq.get(ch);
+      if (expected !== undefined) {
+        const gap = (seq - expected) >>> 0;
+        if (gap >= 0x80000000) return;
+        if (gap <= MAX_SILENCE_FILL) {
+          for (let missing = 0; missing < gap; missing++) {
+            st.send(SILENCE_FRAME, (expected + missing) >>> 0);
+          }
+        }
+      }
+      st.send(buf.subarray(FRAME_HEADER_BYTES), seq);
+      s.nextSeq.set(ch, (seq + 1) >>> 0);
       return;
     }
     let m: any;

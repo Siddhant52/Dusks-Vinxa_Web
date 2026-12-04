@@ -30,13 +30,18 @@ ws.on("open", () => {
   ws.send(JSON.stringify({ type: "start", lang: "en" }));
   setTimeout(() => ws.send(JSON.stringify({ type: "highlight", t: 3000 })), 3000);
   let i = 0;
+  let seq = 0;
   const iv = setInterval(() => {
     if (i >= pcm.length) {
       clearInterval(iv);
       setTimeout(() => ws.send(JSON.stringify({ type: "stop" })), 1000);
       return;
     }
-    ws.send(Buffer.concat([Buffer.from([0]), pcm.subarray(i, i + FRAME)]));
+    const frame = Buffer.alloc(5 + FRAME);
+    frame[0] = 0;
+    frame.writeUInt32LE(seq++, 1);
+    pcm.copy(frame, 5, i, i + FRAME);
+    ws.send(frame);
     i += FRAME;
   }, 200);
 });

@@ -2,21 +2,31 @@
   "name": "vinxa-web",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
-    "build": "next build",
-    "start": "next start",
-    "mock": "node mock/server.js"
+    "dev": "next dev web -p 3000",
+    "build": "next build web",
+    "start": "next start web",
+    "mock": "node web/mock/server.js",
+    "server:dev": "tsx watch src/index.ts",
+    "server": "tsx src/index.ts"
   },
   "dependencies": {
-    "next": "^14.2.15",
+    "better-sqlite3": "^11.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "next": "^14.2.35",
+    "postcss": "^8.5.34",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^4.17.25",
     "@types/node": "^20.0.0",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
-    "typescript": "^5.5.0",
-    "ws": "^8.18.0"
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.5.0"
   }
 }

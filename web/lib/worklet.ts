@@ -12,6 +12,7 @@ class Framer extends AudioWorkletProcessor {
     this.FRAME = 3200;
     this.buf = new Int16Array(this.FRAME);
     this.len = 0;
+    this.seq = 0;
   }
   process(inputs) {
     const input = inputs[0];
@@ -34,10 +35,11 @@ class Framer extends AudioWorkletProcessor {
     return true;
   }
   flush() {
-    const out = new ArrayBuffer(1 + this.FRAME * 2);
+    const out = new ArrayBuffer(5 + this.FRAME * 2);
     const view = new DataView(out);
     view.setUint8(0, this.channel);
-    for (let i = 0; i < this.FRAME; i++) view.setInt16(1 + i * 2, this.buf[i], true);
+    view.setUint32(1, this.seq++, true);
+    for (let i = 0; i < this.FRAME; i++) view.setInt16(5 + i * 2, this.buf[i], true);
     this.port.postMessage(out, [out]);
     this.len = 0;
   }

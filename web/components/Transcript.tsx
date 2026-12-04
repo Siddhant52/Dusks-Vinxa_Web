@@ -14,10 +14,12 @@ export default function Transcript({
   lines,
   follow = false,
   flash = null,
+  emptyMessage = 'Your transcript will appear here once recording begins.',
 }: {
   lines: Line[];
   follow?: boolean;
   flash?: string | null;
+  emptyMessage?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -33,8 +35,19 @@ export default function Transcript({
   };
 
   return (
-    <div ref={box} onScroll={onScroll} className={follow ? 'transcript live' : 'transcript'}>
-      {lines.length === 0 && <p className="muted">Transcript will appear here.</p>}
+    <div
+      ref={box}
+      onScroll={onScroll}
+      className={follow ? 'transcript live' : 'transcript'}
+      aria-live={follow ? 'polite' : undefined}
+      aria-relevant={follow ? 'additions text' : undefined}
+    >
+      {lines.length === 0 && (
+        <div className="transcript-empty">
+          <strong>Nothing here yet</strong>
+          <span>{emptyMessage}</span>
+        </div>
+      )}
       {lines.map((l) => (
         <div
           key={l.key}

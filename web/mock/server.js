@@ -1,8 +1,8 @@
-// Usage: npm run mock   (port 8787). Optional: DROP_MS=8000 closes the first socket to test reconnect.
+// Usage: npm run mock   (port 8080). Optional: DROP_MS=8000 closes the first socket to test reconnect.
 const http = require('http');
 const { WebSocketServer } = require('ws');
 
-const PORT = process.env.PORT || 8787;
+const PORT = process.env.PORT || 8080;
 const DROP_MS = Number(process.env.DROP_MS || 0);
 
 const script = [

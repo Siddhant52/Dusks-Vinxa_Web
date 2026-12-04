@@ -1,7 +1,7 @@
 import { RingBuffer } from './ring-buffer';
 import type { Seg, ServerMsg } from './types';
 
-const BASE = process.env.NEXT_PUBLIC_WS_URL ?? 'ws://localhost:8787';
+const BASE = process.env.NEXT_PUBLIC_WS_URL ?? 'ws://localhost:8080';
 const RING_FRAMES = 25; // ~5 s at 200 ms per frame
 
 export type ConnState = 'connecting' | 'open' | 'reconnecting' | 'closed';
